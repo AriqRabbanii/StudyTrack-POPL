@@ -1,4 +1,11 @@
 node_modules
 dist
+dev-dist
 .DS_Store
 *.log
+.env
+.env.*
+!.env.example
+
+# Data store lokal backend (akun, snapshot cloud, integrasi, push subscription)
+server/data
