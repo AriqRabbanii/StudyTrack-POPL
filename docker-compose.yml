@@ -3,6 +3,7 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
+    image: ariqqqqqqq/studytrack-backend:latest
     container_name: studytrack-backend
     restart: unless-stopped
     environment:
@@ -31,6 +32,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    image: ariqqqqqqq/studytrack-frontend:latest
     container_name: studytrack-frontend
     restart: unless-stopped
     ports:
