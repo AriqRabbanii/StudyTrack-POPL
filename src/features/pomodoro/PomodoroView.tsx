@@ -14,6 +14,7 @@ import {
   IconVolumeX,
 } from '../../components/icons';
 import type { PomodoroMode, PomodoroSettings, Task } from '../../types';
+import { playCompletionChime } from '../../utils/sound';
 
 interface PomodoroViewProps {
   mode: PomodoroMode;
@@ -37,30 +38,6 @@ function formatClock(seconds: number): string {
   const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
   const ss = String(seconds % 60).padStart(2, '0');
   return `${mm}:${ss}`;
-}
-
-function playCompletionChime() {
-  try {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextClass) return;
-    const ctx = new AudioContextClass();
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      const startTime = ctx.currentTime + idx * 0.14;
-      gain.gain.setValueAtTime(0.18, startTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startTime);
-      osc.stop(startTime + 0.35);
-    });
-  } catch {
-    // Audio context may require prior user interaction
-  }
 }
 
 export default function PomodoroView(props: PomodoroViewProps) {
