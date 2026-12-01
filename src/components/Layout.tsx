@@ -1,16 +1,23 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import {
+  IconBot,
   IconCalendar,
+  IconCloud,
+  IconCloudOff,
   IconClock,
   IconDashboard,
   IconGraduationCap,
   IconMoon,
+  IconPlug,
+  IconSettings,
   IconStats,
   IconSun,
   IconTasks,
   IconTimer,
+  IconUsers,
 } from './icons';
 import { useTheme } from '../hooks/useTheme';
+import { useCloudSync } from '../hooks/useCloudSync';
 import { formatLongDate } from '../utils/date';
 
 const links = [
@@ -18,12 +25,39 @@ const links = [
   { to: '/jadwal', label: 'Jadwal Kuliah', icon: IconCalendar, end: false },
   { to: '/tugas', label: 'Tugas', icon: IconTasks, end: false },
   { to: '/pomodoro', label: 'Pomodoro', icon: IconTimer, end: false },
+  { to: '/ruang-belajar', label: 'Ruang Belajar', icon: IconUsers, end: false },
   { to: '/progres', label: 'Progres', icon: IconStats, end: false },
+  { to: '/asisten', label: 'StudyTrack AI', icon: IconBot, end: false },
+  { to: '/integrasi', label: 'Integrasi', icon: IconPlug, end: false },
+  { to: '/pengaturan', label: 'Pengaturan', icon: IconSettings, end: false },
 ];
 
 export default function Layout() {
   const { theme, toggleTheme } = useTheme();
+  const cloud = useCloudSync();
   const todayStr = formatLongDate(new Date());
+
+  const cloudLabel = !cloud.user
+    ? 'Mode lokal'
+    : cloud.status === 'syncing'
+      ? 'Menyinkronkan...'
+      : cloud.status === 'error'
+        ? 'Sinkron gagal'
+        : cloud.status === 'offline'
+          ? 'Offline'
+          : cloud.pendingChanges
+            ? 'Perubahan menunggu'
+            : 'Cloud tersinkron';
+
+  const cloudTone = !cloud.user
+    ? 'local'
+    : cloud.status === 'error'
+      ? 'error'
+      : cloud.status === 'syncing' || cloud.status === 'connecting' || cloud.pendingChanges
+        ? 'pending'
+        : cloud.status === 'offline'
+          ? 'offline'
+          : 'synced';
 
   return (
     <div className="shell">
@@ -75,10 +109,10 @@ export default function Layout() {
               )}
             </span>
           </button>
-          <div className="sidebar-note">
-            <span className="storage-dot" />
-            <span>Tersimpan di browser</span>
-          </div>
+          <NavLink to="/pengaturan" className={`sidebar-note sidebar-cloud-note ${cloudTone}`}>
+            {cloud.user ? <IconCloud size={14} /> : <IconCloudOff size={14} />}
+            <span>{cloudLabel}</span>
+          </NavLink>
         </div>
       </aside>
 
@@ -88,6 +122,10 @@ export default function Layout() {
             <span className="top-bar-greeting">🎓 Dashboard Produktivitas Akademik</span>
           </div>
           <div className="top-bar-right">
+            <NavLink to="/pengaturan" className={`topbar-cloud-chip ${cloudTone}`}>
+              {cloud.user ? <IconCloud size={14} /> : <IconCloudOff size={14} />}
+              <span>{cloudLabel}</span>
+            </NavLink>
             <div className="date-pill">
               <IconClock size={15} />
               <span>{todayStr}</span>
