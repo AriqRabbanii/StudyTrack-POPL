@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { pomodoroService, taskService } from '../services';
 import type { TaskStatus, WeeklyPoint } from '../types';
 import { addDays, DAY_SHORT, toISODate } from '../utils/date';
+import { useDataVersion } from './useDataVersion';
 
 export interface StatusPoint {
   name: string;
@@ -10,6 +11,8 @@ export interface StatusPoint {
 }
 
 export function useStats() {
+  const version = useDataVersion();
+
   return useMemo(() => {
     const sessions = pomodoroService.getAll();
     const tasks = taskService.getAll();
@@ -39,5 +42,5 @@ export function useStats() {
       tasksDone: count('selesai'),
       tasksTotal: tasks.length,
     };
-  }, []);
+  }, [version]);
 }

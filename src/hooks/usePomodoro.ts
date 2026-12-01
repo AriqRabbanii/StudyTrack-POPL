@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { pomodoroService } from '../services';
-import { StorageService } from '../services/StorageService';
+import { DATA_CHANGED_EVENT } from '../services/events';
+import { pomodoroSettingsService } from '../services/PomodoroSettingsService';
 import type { PomodoroMode, PomodoroSettings } from '../types';
 import { toISODate } from '../utils/date';
-
-const DEFAULT_SETTINGS: PomodoroSettings = { focusMinutes: 25, breakMinutes: 5 };
-const settingsStorage = new StorageService<PomodoroSettings>(
-  'studytrack:pomodoro-settings',
-  DEFAULT_SETTINGS,
-);
 
 const clamp = (value: number) => Math.min(120, Math.max(1, Math.round(value) || 1));
 
 export function usePomodoro() {
-  const [settings, setSettings] = useState<PomodoroSettings>(() => settingsStorage.read());
+  const [settings, setSettings] = useState<PomodoroSettings>(() => pomodoroSettingsService.get());
   const [mode, setMode] = useState<PomodoroMode>('fokus');
   const [running, setRunning] = useState(false);
-  const [remaining, setRemaining] = useState(() => settingsStorage.read().focusMinutes * 60);
+  const [remaining, setRemaining] = useState(() => pomodoroSettingsService.get().focusMinutes * 60);
   const [taskId, setTaskId] = useState<string | null>(null);
   const [todayMinutes, setTodayMinutes] = useState(() =>
     pomodoroService.getMinutesByDate(toISODate(new Date())),
@@ -70,6 +65,24 @@ export function usePomodoro() {
     };
   }, [running, remaining, mode]);
 
+  // Data dari cloud dapat berubah di perangkat lain; muat ulang statistik & pengaturan.
+  useEffect(() => {
+    const onCloudApplied = () => {
+      const nextSettings = pomodoroSettingsService.get();
+      const today = toISODate(new Date());
+      setTodayMinutes(pomodoroService.getMinutesByDate(today));
+      setTodaySessions(pomodoroService.getSessionsByDate(today).length);
+      setSettings(nextSettings);
+      if (!running) {
+        setRemaining(
+          (mode === 'fokus' ? nextSettings.focusMinutes : nextSettings.breakMinutes) * 60,
+        );
+      }
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, onCloudApplied);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, onCloudApplied);
+  }, [mode, running]);
+
   const start = useCallback(() => {
     endRef.current = Date.now() + remaining * 1000;
     setRunning(true);
@@ -98,11 +111,10 @@ export function usePomodoro() {
 
   const updateSettings = useCallback(
     (changes: Partial<PomodoroSettings>) => {
-      const next: PomodoroSettings = {
+      const next: PomodoroSettings = pomodoroSettingsService.save({
         focusMinutes: clamp(changes.focusMinutes ?? settings.focusMinutes),
         breakMinutes: clamp(changes.breakMinutes ?? settings.breakMinutes),
-      };
-      settingsStorage.write(next);
+      });
       setSettings(next);
       if (!running) {
         setRemaining((mode === 'fokus' ? next.focusMinutes : next.breakMinutes) * 60);
