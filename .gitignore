@@ -9,3 +9,5 @@ dev-dist
 
 # Data store lokal backend (akun, snapshot cloud, integrasi, push subscription)
 server/data
+
+.vercel
